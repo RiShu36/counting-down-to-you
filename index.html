@@ -1896,7 +1896,7 @@
       <div class="scene5-finish-cta" id="letter-finish-cta">
         <button class="btn-primary" id="letter-to-wish" type="button">Make a Wish ✨</button>
       </div>
-      <button class="pill-btn" id="letter-replay-btn" type="button">replay reveal</button>
+      <button class="pill-btn" id="letter-replay-btn" type="button" style="display: none;">Rewrite with Quill ✒️</button>
       <button class="pill-btn" id="letter-back-puzzle" type="button">back to tree</button>
       <button class="pill-btn" id="letter-back-moments" type="button">back to moments</button>
     </div>
@@ -3520,6 +3520,7 @@
     const letterScroll = document.getElementById('letter-scroll');
     const signoffEl = document.getElementById('letter-signoff');
     const letterFinishCta = document.getElementById('letter-finish-cta');
+    const letterReplayBtn = document.getElementById('letter-replay-btn');
     const quillEl = document.getElementById('flying-quill');
     const bottleBtn = document.getElementById('ink-bottle-btn');
     const washGroup = document.getElementById('wash-group');
@@ -3538,6 +3539,7 @@
     let inkRemaining = 1;
     let isDry = false;
     let isDipping = false;
+    let letterCompleted = false;
     let sketchElapsed = 0;
     const SKETCH_DURATION = 22000;
     let lastTick = performance.now();
@@ -3651,6 +3653,7 @@
     function typeNextChar() {
       if (isDry || isDipping || !sceneLetter.classList.contains('active')) return;
       if (currentIdx >= queue.length) {
+        letterCompleted = true;
         queue.forEach(({ span }) => {
           span.classList.add('ink-restored');
         });
@@ -3658,6 +3661,7 @@
         signoffEl.style.display = 'block';
         letterScroll.scrollTop = letterScroll.scrollHeight;
         letterFinishCta.style.display = 'flex';
+        letterReplayBtn.style.display = 'inline-flex';
         quillEl.style.opacity = '0';
         quillEl.style.display = 'none';
         if (quillRafId) {
@@ -3748,8 +3752,20 @@
       quillEl.style.display = 'none';
     }
 
-    function startScene5() {
+    function startScene5(forceRestart = false) {
       stopScene5();
+
+      // If already completed and user did NOT tap "Rewrite with Quill", keep everything as-is
+      if (letterCompleted && !forceRestart) {
+        quillEl.style.opacity = '0';
+        quillEl.style.display = 'none';
+        bottleBtn.classList.remove('pulse');
+        letterFinishCta.style.display = 'flex';
+        letterReplayBtn.style.display = 'inline-flex';
+        return;
+      }
+
+      letterCompleted = false;
       currentIdx = 0;
       inkRemaining = 1;
       isDry = false;
@@ -3763,6 +3779,7 @@
         el.style.strokeDashoffset = strokeLengths[i];
       });
       bottleBtn.classList.remove('pulse');
+      letterReplayBtn.style.display = 'none';
       prepareDOM();
 
       const cardRect = document.getElementById('sketchbook-card').getBoundingClientRect();
@@ -3784,7 +3801,7 @@
     }
 
     bottleBtn.addEventListener('click', doubleDipAndRefill);
-    document.getElementById('letter-replay-btn').addEventListener('click', startScene5);
+    letterReplayBtn.addEventListener('click', () => startScene5(true));
     document.getElementById('letter-to-wish').addEventListener('click', () => {
       showScene(sceneWish);
     });
